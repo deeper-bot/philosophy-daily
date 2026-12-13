@@ -5,6 +5,8 @@ on:
     # UTC 01:30 = 北京时间 09:30；GitHub 定时可能延迟 5–60 分钟
     - cron: '30 1 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: write

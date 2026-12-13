@@ -64,6 +64,13 @@ def main():
     today = dt.datetime.now(TZ).strftime("%Y-%m-%d")
     day_dir = os.path.join(ARCHIVE, today)
     os.makedirs(day_dir, exist_ok=True)
+    # 同一天重跑时清掉旧产物，避免多批混在一起
+    for name in os.listdir(day_dir):
+        if name.rsplit(".", 1)[-1].lower() in ("md", "html", "txt", "png", "jpg"):
+            try:
+                os.remove(os.path.join(day_dir, name))
+            except OSError:
+                pass
 
     print("[1/6] 抓热点 …")
     topics = feeds.fetch_hot()

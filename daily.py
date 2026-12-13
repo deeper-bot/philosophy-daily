@@ -131,8 +131,9 @@ def main():
                 "**采纳**：%s" % chosen[key].get("topic", ""), "",
                 "**切口**：%s" % chosen[key].get("angle", ""), "",
                 "**理由**：%s" % chosen[key].get("why", ""), "",
-                "**成稿**：《%s》 %d 字" % (arts[key]["title"], arts[key]["_wc"]), ""]
-        if not (800 <= arts[key]["_wc"] <= 1250):
+                "**成稿**：《%s》 %d 字（重写 %d 次）" % (arts[key]["title"], arts[key]["_wc"],
+                                                        arts[key].get("_attempts", 1) - 1), ""]
+        if not (860 <= arts[key]["_wc"] <= 1300):
             log.append("> ⚠️ 字数偏离目标区间（800–1200），回来发布前建议人工收一遍。")
             log.append("")
         log += ["### 投放建议", "", "| 项目 | 建议 |", "|---|---|"]

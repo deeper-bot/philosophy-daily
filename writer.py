@@ -118,13 +118,14 @@ ARTICLE_PROMPT = """今天是 {date}。请按下面要求写完整一篇公众�
 【主线】{line}
 【选题】{topic}
 【切口】{angle}
-【正文 800–1200 字】（按中文字符计，段落合起来落在 900–1100 字）
+
+【篇幅硬指标】正文（lead + 各节段落 + closing，不含标题摘要与清单）必须 **950–1100 个中文字符**。写不足 900 字视为不合格。
 【结构】
-1) lead：钩子开头 2–4 句。必须从一个具体场景、一句话或一个身体感受切入，不要从道理切入。
-2) sections：3–4 节，每节 h 是小标题（不超过 12 字，口语，不用"浅谈/探析/论"），paras 是 1–3 个短段落（每段 2–4 句）。
-3) checklist：可执行清单 3–5 条，{action_hint}每条必须具体到"做什么、做多久、怎么算完成"，禁止"多关注自己""学会放松"这类空话。
+1) lead：钩子开头 3–5 句。必须从一个具体场景、一句话或一个身体感受切入，不要从道理切入。
+2) sections：3–4 节。每节 h 是小标题（≤12 字，口语，不用"浅谈/探析/论"），paras 有 3–4 个短段落，每段 3–5 句、约 80–130 字；段与段之间要有推进（场景 → 为什么会这样 → 换个角度看），不要一句一段。
+3) checklist：4–5 条，{action_hint}每条必须具体到"做什么、做多久、怎么算完成"，禁止"多关注自己""学会放松"这类空话。
 4) quote：一句金句，≤30 字，可以被读者截图转发。
-5) closing：收束 1–2 句，安静、不喊口号。{closing_hint}
+5) closing：收束 2–3 句，安静、不喊口号。{closing_hint}
 
 【标题】≤64 字符，口语，不用震惊体/不用"必读/封神"，不要用书名号堆砌。
 【摘要】≤120 字符，是正文里的一句真话，不是卖点罗列。
@@ -135,8 +136,8 @@ ARTICLE_PROMPT = """今天是 {date}。请按下面要求写完整一篇公众�
   "title": "...",
   "digest": "...",
   "lead": "...",
-  "sections": [{{"h":"...","paras":["...","..."]}}],
-  "checklist": ["...","...","..."],
+  "sections": [{{"h":"...","paras":["...","...","..."]}}],
+  "checklist": ["...","...","...","..."],
   "quote": "...",
   "closing": "...",
   "channel_hint": "..."
@@ -164,18 +165,29 @@ def select_topics(date_str, topics):
     return data
 
 
-def write_article(date_str, item, line):
+def write_article(date_str, item, line, min_words=880, max_words=1280):
     prompt = ARTICLE_PROMPT.format(
         date=date_str, line=line["name"],
         topic=item.get("topic", ""), angle=item.get("angle", ""),
         action_hint=line["action_hint"], closing_hint=line["closing_hint"],
     )
-    data = call_json(prompt, max_tokens=4000)
-    for k in ("title", "digest", "lead", "sections", "checklist", "quote", "closing"):
-        if k not in data:
-            raise ValueError("文章结果缺字段：" + k)
+    data, last = None, 0
+    for attempt in range(3):
+        p = prompt if not attempt else (
+            prompt + "\n\n【补写要求】上一稿正文只有 %d 个字，不合格。请整篇重写："
+                     "可以增加一节，或把每节的场景、对话、动作细节写足，正文达到 950–1100 字。"
+                     "禁止重复已写内容、禁止用空话凑字数、禁止写成口号清单。" % last
+        )
+        data = call_json(p, max_tokens=6000)
+        for k in ("title", "digest", "lead", "sections", "checklist", "quote", "closing"):
+            if k not in data:
+                raise ValueError("文章结果缺字段：" + k)
+        last = word_count(data)
+        if min_words <= last <= max_words:
+            break
     data["title"] = str(data["title"]).strip()
     data["digest"] = str(data["digest"]).strip()
+    data["_attempts"] = attempt + 1
     return data
 
 

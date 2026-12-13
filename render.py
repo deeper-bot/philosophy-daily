@@ -90,6 +90,27 @@ def article_md(a, meta):
     return "\n".join(lines)
 
 
+def phone_text(a, tag=""):
+    """手机发布用纯文本：分段、空行，粘进公众号助手即可（小标题可手动加粗）。"""
+    L = []
+    if tag:
+        L += ["——%s——" % tag, ""]
+    L += ["【标题】" + a.get("title", ""), "【摘要】" + a.get("digest", ""), ""]
+    L.append(a.get("lead", ""))
+    for i, sec in enumerate(a.get("sections", []), 1):
+        L += ["", "%02d %s" % (i, sec.get("h", "")), ""]
+        for p in sec.get("paras", []):
+            L += [p, ""]
+    if a.get("quote"):
+        L += ["「%s」" % a["quote"], ""]
+    if a.get("checklist"):
+        L.append("今天／这周可以照着做的：")
+        L += ["%d. %s" % (n, it) for n, it in enumerate(a["checklist"], 1)]
+        L.append("")
+    L += [a.get("closing", ""), "", "这里不教你怎么活，只陪你把今天过完。"]
+    return "\n".join(L)
+
+
 PAGE = """<!DOCTYPE html>
 <html lang="zh-CN">
 <head>

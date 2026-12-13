@@ -100,6 +100,9 @@ def main():
         html_name = base + ".html"
         md_name = base + ".md"
         copy_name = base + "-复制页.html"
+        txt_name = base + "-手机版.txt"
+        txt = render.phone_text(a, "%s · 主线 %s · %s" % (today, key,
+                                                          writer.LINE_A["name"] if key == "A" else writer.LINE_B["name"]))
 
         cover, square = imagery.make_pair(seed=abs(hash(base)) % 100000)
         cover_name = "cover-%s-%s.png" % (today, key)
@@ -115,7 +118,7 @@ def main():
         )
 
         for name, data in ((md_name, md.encode("utf-8")), (html_name, body.encode("utf-8")),
-                           (copy_name, page.encode("utf-8")),
+                           (copy_name, page.encode("utf-8")), (txt_name, txt.encode("utf-8")),
                            (cover_name, cover), (square_name, square)):
             with open(os.path.join(day_dir, name), "wb") as f:
                 f.write(data)
@@ -140,11 +143,16 @@ def main():
         for k, v in channel_block(key, arts[key]):
             log.append("| %s | %s |" % (k, v))
         log.append("")
-    log += ["## 待人工完成", "",
-            "1. 下载附件 ZIP，解压到 `D:/公众号/V-哲学心理/articles/` 与 `assets/`；",
-            "2. 打开 `-复制页.html` 点「复制正文」，粘到公众号后台；",
-            "3. 上传封面（2.35:1 首条 / 1:1 次条），填标题摘要，保存草稿或定时群发；",
-            "4. 按投放建议做小红书/口播的二次分发。", ""]
+    log += ["## 待人工完成（手机）", "",
+            "1. 手机打开本邮件，长按 A 篇正文 → 全选复制 → 粘到「公众号助手」；标题、摘要分别复制；",
+            "2. B 篇同理，作为次条；",
+            "3. 封面：在手机文件 App 里解压附件 ZIP，取 `cover-*.png`（2.35:1 首条）与 `-square.png`（1:1 次条）上传；",
+            "4. 小标题加粗可选，不加也能读；",
+            "",
+            "## 待人工完成（回来后）", "",
+            "1. 解压 ZIP 到 `D:/公众号/V-哲学心理/articles/` 与 `assets/`；",
+            "2. 打开 `-复制页.html` 点「复制正文」，粘到后台，样式最完整；",
+            "3. 按投放建议做小红书/口播的二次分发。", ""]
     log_bytes = "\n".join(log).encode("utf-8")
     with open(os.path.join(day_dir, "%s-任务日志.md" % today), "wb") as f:
         f.write(log_bytes)
@@ -154,13 +162,19 @@ def main():
     print("[6/6] 打包并发送邮件 …")
     zips, info = notify.build_zip(files)
     subject = "【哲学心理备份】%s｜两篇（A 情绪 / B 职场）" % today
+    txt_a = render.phone_text(arts["A"], "A · %s" % writer.LINE_A["name"])
+    txt_b = render.phone_text(arts["B"], "B · %s" % writer.LINE_B["name"])
     body = ("<div style=\"font-family:-apple-system,'PingFang SC',sans-serif;font-size:14px;line-height:1.9;color:#333;\">"
-            "<p><b>V-哲学心理 · %s</b></p>"
-            "<p>A 篇：%s（%d 字）</p><p>B 篇：%s（%d 字）</p>"
-            "<p>附件 %d 个 ZIP：文字稿 .md、公众号排版 .html、一键复制页、封面 2.35:1 与 1:1、任务日志。</p>"
-            "<p style=\"color:#888;\">解压后可直接粘贴发布；本号未认证，不能自动进草稿箱。</p>"
-            "</div>") % (today, arts["A"]["title"], arts["A"]["_wc"],
-                         arts["B"]["title"], arts["B"]["_wc"], len(zips))
+            "<p><b>V-哲学心理 · %s</b>　A %d 字 ／ B %d 字</p>"
+            "<p>手机发布：长按下面正文 → 全选复制 → 粘到「公众号助手」；标题、摘要各自单独复制。</p>"
+            "<p style=\"color:#888;\">小标题（01／02…）粘过去后可手动加粗，不加也能读。</p>"
+            "<hr><p><b>A 篇 · 头条</b></p>"
+            "<div style=\"white-space:pre-wrap;font-size:15px;line-height:1.95;\">%s</div>"
+            "<hr><p><b>B 篇 · 次条</b></p>"
+            "<div style=\"white-space:pre-wrap;font-size:15px;line-height:1.95;\">%s</div>"
+            "<hr><p style=\"color:#888;\">附件 %d 个 ZIP：.md、公众号排版 .html、一键复制页、手机版 .txt、封面 2.35:1 与 1:1、任务日志。</p>"
+            "</div>") % (today, arts["A"]["_wc"], arts["B"]["_wc"],
+                         render.esc(txt_a), render.esc(txt_b), len(zips))
     attachments = [("哲学心理-%s-%d.zip" % (today, i + 1), z) for i, z in enumerate(zips)]
     addr = notify.send_mail(subject, body, attachments)
     print("      已发送 → %s（%d 封）" % (addr, len(zips)))
